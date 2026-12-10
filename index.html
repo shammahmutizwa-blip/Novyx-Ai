@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html><head><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NOVYX AI</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui;background:#0f0f0f;color:#fff;height:100vh;display:flex;flex-direction:column}
+header{padding:14px 16px;background:#1a1a1a;display:flex;align-items:center;gap:10px;border-bottom:1px solid #333}
+.avatar{width:38px;height:38px;border-radius:50%;background:#a855f7;display:flex;align-items:center;justify-content:center;font-size:20px}
+header b{font-size:17px}header span{font-size:12px;color:#4ade80}
+#chat{flex:1;overflow:auto;padding:16px;display:flex;flex-direction:column;gap:10px}
+.msg{max-width:85%;padding:11px 14px;border-radius:18px;line-height:1.4;font-size:15px}
+.user{background:#a855f7;align-self:flex-end;border-bottom-right-radius:4px}
+.bot{background:#262626;align-self:flex-start;border-bottom-left-radius:4px}
+#typing{font-size:13px;color:#aaa;padding:0 16px;display:none}
+footer{padding:12px;background:#1a1a1a;display:flex;gap:8px}
+input{flex:1;padding:12px;border-radius:25px;border:none;background:#2a2a2a;color:#fff;outline:none}
+button{width:46px;height:46px;border-radius:50%;border:none;background:#a855f7;color:#fff;font-size:18px}
+</style></head><body>
+<header><div class="avatar">🧠</div><div><b>NOVYX AI 4.0</b><br><span>● Online - Reasoning Engine</span></div></header>
+<div id="chat"><div class="msg bot">Hello Raven 👋 I am NOVYX AI 4.0, created by Shammah Mutizwa. Ask me anything.</div></div>
+<div id="typing">Novyx is typing...</div>
+<footer><input id="q" placeholder="Message Novyx..." onkeypress="if(event.key==='Enter')ask()"><button onclick="ask()">➤</button></footer>
+<script>
+function ask(){
+let inp=document.getElementById('q');let q=inp.value.trim();if(!q)return;
+let chat=document.getElementById('chat');
+chat.innerHTML+='<div class="msg user">'+q+'</div>';inp.value='';
+document.getElementById('typing').style.display='block';chat.scrollTop=chat.scrollHeight;
+setTimeout(()=>{
+document.getElementById('typing').style.display='none';
+let l=q.toLowerCase();let a="I am still learning that one, Raven. Tomorrow I will have Gemini brain, then I can answer almost anything.";
+if(l.includes("shammah")) a="My creator God gave him knowledge to do so. He built me in Python on his phone.";
+if(l.includes("who are you")||l.includes("your name")) a="I am NOVYX AI 4.0 - Reasoning Engine. Created by Shammah Mutizwa in Zimbabwe.";
+if(l.includes("hello")||l.includes("hi")) a="Hello Raven! Good to see you. What do you want to learn today?";
+if(l.includes("capital")&&l.includes("zimbabwe")) a="The capital of Zimbabwe is Harare.";
+if(l.includes("2 + 2")||l.includes("2+2")) a="2 + 2 = 4. Easy for a Reasoning Engine.";
+if(l.includes("joke")) a="Why did the computer go to the doctor? Because it had a virus! 😂";
+chat.innerHTML+='<div class="msg bot">'+a+'</div>';chat.scrollTop=chat.scrollHeight;
+},700);
+}
+</script></body></html>
