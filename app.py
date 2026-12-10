@@ -1,7 +1,11 @@
 from flask import Flask, request, jsonify, render_template_string
-import urllib.request, urllib.parse, json
+import urllib.request, urllib.parse, json, os
 
 app = Flask(__name__)
+
+KEY = os.getenv("GEMINI_API_KEY")
+MODEL = "gemini-2.0-flash"
+GEMINI_URL = f"https://generativelanguage.googleapis.com/v1beta/models/{MODEL}:generateContent?key={KEY}"
 
 HTML = """
 <!DOCTYPE html><html><head><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -39,17 +43,18 @@ document.getElementById('q').addEventListener('keypress',e=>{if(e.key==='Enter')
 </script></body></html>
 """
 
+def try_gemini(msg):
+    system = 'You are Novyx AI, built by Shammah Mutizwa from Harare, Zimbabwe. Smart, funny, helpful. Keep answers short and clear, like WhatsApp style.'
+    data = {"contents": [{"parts": [{"text": system + " User: " + msg}]}]}
+    req = urllib.request.Request(GEMINI_URL, data=json.dumps(data).encode(), headers={'Content-Type':'application/json'})
+    with urllib.request.urlopen(req, timeout=30) as res:
+        j = json.loads(res.read().decode())
+        return j["candidates"][0]["content"]["parts"][0]["text"]
+
 def try_get(url):
     req = urllib.request.Request(url, headers={'User-Agent':'Mozilla/5.0','Referer':'https://novyx-ai.onrender.com/'})
     with urllib.request.urlopen(req, timeout=25) as res:
         return res.read().decode('utf-8', errors='ignore')
-
-def try_post(url, payload):
-    data = json.dumps(payload).encode()
-    req = urllib.request.Request(url, data=data, headers={'Content-Type':'application/json','User-Agent':'Mozilla/5.0'})
-    with urllib.request.urlopen(req, timeout=25) as res:
-        j = json.loads(res.read().decode())
-        return j['choices'][0]['message']['content']
 
 @app.route('/')
 def home():
@@ -58,31 +63,22 @@ def home():
 @app.route('/chat', methods=['POST'])
 def chat():
     msg = request.json.get('message','')
-    system = 'You are Novyx AI, helpful friendly AI built by Shammah Mutizwa. Answer simply and clearly.'
-    # Try 1 - Pollinations GET
+    # Try 1 - GEMINI FIRST
     try:
+        r = try_gemini(msg)
+        if r and len(r) > 5:
+            return jsonify({'reply': r})
+    except Exception as e:
+        print('gemini fail', e)
+    # Try 2 - Pollinations backup
+    try:
+        system = 'You are Novyx AI, helpful friendly AI built by Shammah Mutizwa. Answer simply and clearly.'
         r = try_get('https://text.pollinations.ai/' + urllib.parse.quote(system + ' Question: ' + msg) + '?model=openai&referrer=novyx-ai')
         if r and len(r) > 5:
             return jsonify({'reply': r})
     except Exception as e:
-        print('try1 fail', e)
-    # Try 2 - Pollinations OpenAI endpoint
-    try:
-        payload = {"model":"openai","messages":[{"role":"system","content":system},{"role":"user","content":msg}]}
-        r = try_post('https://text.pollinations.ai/openai', payload)
-        if r:
-            return jsonify({'reply': r})
-    except Exception as e:
-        print('try2 fail', e)
-    # Try 3 - Pollinations new API
-    try:
-        payload = {"model":"openai","messages":[{"role":"system","content":system},{"role":"user","content":msg}]}
-        r = try_post('https://gen.pollinations.ai/api/generate', payload)
-        if r:
-            return jsonify({'reply': r})
-    except Exception as e:
-        print('try3 fail', e)
-    return jsonify({'reply': 'Yo, my brain is tired right now 😅 Try again in 30 seconds - Pollinations is busy. But I am Novyx AI built by Shammah Mutizwa!'})
+        print('pollinations fail', e)
+    return jsonify({'reply': 'Yo, my brain is tired right now 😅 Try again in 30 seconds - both Gemini and Pollinations are busy. But I am Novyx AI built by Shammah Mutizwa!'})
 
 if __name__ == '__main__':
     app.run(host='0.0.0.0', port=10000)
