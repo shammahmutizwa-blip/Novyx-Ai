@@ -1,9 +1,9 @@
 from flask import Flask, request, jsonify, render_template_string
-import urllib.request, urllib.parse
+import urllib.request, json
 
 app = Flask(__name__)
 
-HTML = """
+HTML = open('index.html').read() if False else """
 <!DOCTYPE html><html><head><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Novyx AI</title>
 <style>
@@ -47,10 +47,11 @@ def home():
 def chat():
     try:
         msg = request.json.get('message','')
-        url = 'https://text.pollinations.ai/' + urllib.parse.quote('You are Novyx AI, a helpful friendly AI built by Shammah Mutizwa. Answer simply and clearly: ' + msg)
-        req = urllib.request.Request(url, headers={'User-Agent':'Mozilla/5.0'})
-        with urllib.request.urlopen(req, timeout=30) as res:
-            reply = res.read().decode('utf-8', errors='ignore')
+        data = json.dumps({"model":"openai","messages":[{"role":"system","content":"You are Novyx AI, helpful friendly AI built by Shammah Mutizwa. Answer simply and clearly."},{"role":"user","content":msg}]}).encode()
+        req = urllib.request.Request('https://text.pollinations.ai/openai', data=data, headers={'Content-Type':'application/json','User-Agent':'Mozilla/5.0'})
+        with urllib.request.urlopen(req, timeout=40) as res:
+            j = json.loads(res.read().decode())
+            reply = j['choices'][0]['message']['content']
         return jsonify({'reply': reply})
     except Exception as e:
         return jsonify({'reply': 'Sorry, my brain is sleeping. Try again in a few seconds 🧠'})
