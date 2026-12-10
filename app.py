@@ -3,7 +3,7 @@ import urllib.request, urllib.parse, json, os
 
 app = Flask(__name__)
 
-KEY = os.getenv("GEMINI_API_KEY")
+KEY = os.getenv("GEMINI_API_Key")
 MODEL = "gemini-2.0-flash"
 GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/" + MODEL + ":generateContent?key=" + str(KEY)
 
