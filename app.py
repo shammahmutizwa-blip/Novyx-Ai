@@ -1,9 +1,9 @@
 from flask import Flask, request, jsonify, render_template_string
-import urllib.request, json
+import urllib.request, urllib.parse, json
 
 app = Flask(__name__)
 
-HTML = open('index.html').read() if False else """
+HTML = """
 <!DOCTYPE html><html><head><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Novyx AI</title>
 <style>
@@ -29,15 +29,27 @@ async function send(){
  let chat=document.getElementById('chat');
  chat.innerHTML+='<div class="msg user">'+q.value+'</div>';
  let text=q.value; q.value='';
- chat.innerHTML+='<div class="msg ai" id="thinking">Thinking...</div>'; chat.scrollTop=chat.scrollHeight;
+ let think=document.createElement('div'); think.className='msg ai'; think.innerText='Thinking...'; chat.appendChild(think); chat.scrollTop=chat.scrollHeight;
  let r=await fetch('/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:text})});
  let d=await r.json();
- document.getElementById('thinking').innerText=d.reply;
+ think.innerText=d.reply;
  chat.scrollTop=chat.scrollHeight;
 }
 document.getElementById('q').addEventListener('keypress',e=>{if(e.key==='Enter') send()});
 </script></body></html>
 """
+
+def try_get(url):
+    req = urllib.request.Request(url, headers={'User-Agent':'Mozilla/5.0','Referer':'https://novyx-ai.onrender.com/'})
+    with urllib.request.urlopen(req, timeout=25) as res:
+        return res.read().decode('utf-8', errors='ignore')
+
+def try_post(url, payload):
+    data = json.dumps(payload).encode()
+    req = urllib.request.Request(url, data=data, headers={'Content-Type':'application/json','User-Agent':'Mozilla/5.0'})
+    with urllib.request.urlopen(req, timeout=25) as res:
+        j = json.loads(res.read().decode())
+        return j['choices'][0]['message']['content']
 
 @app.route('/')
 def home():
@@ -45,16 +57,32 @@ def home():
 
 @app.route('/chat', methods=['POST'])
 def chat():
+    msg = request.json.get('message','')
+    system = 'You are Novyx AI, helpful friendly AI built by Shammah Mutizwa. Answer simply and clearly.'
+    # Try 1 - Pollinations GET
     try:
-        msg = request.json.get('message','')
-        data = json.dumps({"model":"openai","messages":[{"role":"system","content":"You are Novyx AI, helpful friendly AI built by Shammah Mutizwa. Answer simply and clearly."},{"role":"user","content":msg}]}).encode()
-        req = urllib.request.Request('https://text.pollinations.ai/openai', data=data, headers={'Content-Type':'application/json','User-Agent':'Mozilla/5.0'})
-        with urllib.request.urlopen(req, timeout=40) as res:
-            j = json.loads(res.read().decode())
-            reply = j['choices'][0]['message']['content']
-        return jsonify({'reply': reply})
+        r = try_get('https://text.pollinations.ai/' + urllib.parse.quote(system + ' Question: ' + msg) + '?model=openai&referrer=novyx-ai')
+        if r and len(r) > 5:
+            return jsonify({'reply': r})
     except Exception as e:
-        return jsonify({'reply': 'Sorry, my brain is sleeping. Try again in a few seconds 🧠'})
+        print('try1 fail', e)
+    # Try 2 - Pollinations OpenAI endpoint
+    try:
+        payload = {"model":"openai","messages":[{"role":"system","content":system},{"role":"user","content":msg}]}
+        r = try_post('https://text.pollinations.ai/openai', payload)
+        if r:
+            return jsonify({'reply': r})
+    except Exception as e:
+        print('try2 fail', e)
+    # Try 3 - Pollinations new API
+    try:
+        payload = {"model":"openai","messages":[{"role":"system","content":system},{"role":"user","content":msg}]}
+        r = try_post('https://gen.pollinations.ai/api/generate', payload)
+        if r:
+            return jsonify({'reply': r})
+    except Exception as e:
+        print('try3 fail', e)
+    return jsonify({'reply': 'Yo, my brain is tired right now 😅 Try again in 30 seconds - Pollinations is busy. But I am Novyx AI built by Shammah Mutizwa!'})
 
 if __name__ == '__main__':
     app.run(host='0.0.0.0', port=10000)
